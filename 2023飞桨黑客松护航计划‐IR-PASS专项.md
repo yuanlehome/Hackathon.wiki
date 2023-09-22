@@ -26,7 +26,7 @@ cmake ..  -GNinja -DPY_VERSION=3.8 -DON_INFER=ON -DWITH_TESTING=ON -DWITH_INFERE
 
 ### 二、工作内容
 
-#### Fuse kernel 迁移至 Phi 与新 IR Fuse op 定义自动生成
+#### Fuse kernel 迁移至 Phi 与新 IR Fuse op 定义自动生成 [@Xinyu302](https://github.com/Xinyu302)
 
 | Op                                                    | 后端 | PR链接                                            | 优先级 | 备注 |
 | ----------------------------------------------------- | ---- | ------------------------------------------------- | ------ | ---- |
@@ -49,10 +49,10 @@ cmake ..  -GNinja -DPY_VERSION=3.8 -DON_INFER=ON -DWITH_TESTING=ON -DWITH_INFERE
 1. TODO
 
 
-#### 常量折叠 Pass 与新 IR Infra 关键机制设计与实现
+#### 常量折叠 Pass 与新 IR Infra 关键机制设计与实现 [zhangyuqin1998](https://github.com/zhangyuqin1998)
 1. 根据常量折叠Pass的需求对新IR中Parameter的机制与管理方式重新进行设计（需要熟悉训练和推理场景下IR Program的加载、保存、执行等关键流程）
 2. 设计机制支持Op在Pass阶段进行常量计算
 
-#### 新IR Pass 推理单测基础设施搭建
+#### 新IR Pass 推理单测基础设施搭建 [@Xinyu302](https://github.com/Xinyu302)
 在Python端打通新IR跑模型推理的流程（包括：模型加载，模型转换为新IR，Pass优化，模型推理执行），并封装为通用接口用于后续Pass推全时进行模型的批量验证。
 
