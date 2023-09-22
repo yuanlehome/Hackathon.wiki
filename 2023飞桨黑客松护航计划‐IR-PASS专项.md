@@ -49,7 +49,7 @@ cmake ..  -GNinja -DPY_VERSION=3.8 -DON_INFER=ON -DWITH_TESTING=ON -DWITH_INFERE
 1. TODO
 
 
-#### 常量折叠 Pass 与新 IR Infra 关键机制设计与实现 [zhangyuqin1998](https://github.com/zhangyuqin1998)
+#### 常量折叠 Pass 与新 IR Infra 关键机制设计与实现 [@zhangyuqin1998](https://github.com/zhangyuqin1998)
 1. 根据常量折叠Pass的需求对新IR中Parameter的机制与管理方式重新进行设计（需要熟悉训练和推理场景下IR Program的加载、保存、执行等关键流程）
 2. 设计机制支持Op在Pass阶段进行常量计算
 
