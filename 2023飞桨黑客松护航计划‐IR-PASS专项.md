@@ -28,21 +28,49 @@ cmake ..  -GNinja -DPY_VERSION=3.8 -DON_INFER=ON -DWITH_TESTING=ON -DWITH_INFERE
 
 #### Fuse kernel 迁移至 Phi 与新 IR Fuse op 定义自动生成 [@Xinyu302](https://github.com/Xinyu302)
 
-| Op                                                    | 后端 | PR链接                                            | 优先级 | 备注 |
-| ----------------------------------------------------- | ---- | ------------------------------------------------- | ------ | ---- |
-| multihead_matmul                                      | gpu  | https://github.com/PaddlePaddle/Paddle/pull/56846 | P0     | done |
-| conv2d_fusion                                         | gpu  |                                                   | P0     |      |
-| skip_layernorm                                        | gpu  |                                                   | P0     |      |
-| fused_multi_transformer                               | gpu  |                                                   | P0     |      |
-| multihead_matmul_roformer                             |      |                                                   | P0     |      |
-| fused_embedding_eltwise_layernorm                     |      |                                                   | P0     |      |
-| fuse_eleadd_transpose                                 |      |                                                   |        |      |
-| layernorm_shift_partition                             |      |                                                   |        |      |
-| fusion_transpose_flatten_concat                       |      |                                                   |        |      |
-| fusion_repeated_fc_relu                               | cpu  |                                                   |        |      |
-| layernorm_shift_partition                             |      |                                                   |        |      |
-| 待梳理 paddle/fluid/operators/fused 目录下所有fuse op |      |                                                   |        |      |
-
+| Op                                                    | 后端       | 所属pass                                 | PR链接                                            | 优先级 | 备注 |
+| ----------------------------------------------------- | ---------- | ---------------------------------------- | ------------------------------------------------- | ------ | ---- |
+| multihead_matmul                                      | gpu        | multihead_matmul_fuse_pass.cc            | https://github.com/PaddlePaddle/Paddle/pull/56846 | P0     | done |
+| conv2d_fusion                                         | gpu        | conv_elementwise_add_act_fuse_pass.cc    |                                                   | P0     |      |
+| skip_layernorm                                        | gpu        | embedding_eltwise_layernorm_fuse_pass.cc |                                                   | P0     |      |
+| fused_multi_transformer                               | gpu        | fuse_multi_transformer_layer_pass.cc     |                                                   | P0     |      |
+| multihead_matmul_roformer                             | TRT        | multihead_matmul_roformer_fuse_pass.cc   |                                                   | P0     |      |
+| fused_embedding_eltwise_layernorm                     | gpu        | embedding_eltwise_layernorm_fuse_pass.cc |                                                   | P0     |      |
+| fuse_eleadd_transpose                                 | TRT        | elementwiseadd_transpose_pass.cc         |                                                   |        |      |
+| layernorm_shift_partition                             | TRT        | layernorm_shift_partition_fuse_pass.cc   |                                                   |        |      |
+| fusion_transpose_flatten_concat                       | gpu        | transpose_flatten_concat_fuse_pass.cc    |                                                   |        |      |
+| fusion_repeated_fc_relu                               | cpu        | repeated_fc_relu_fuse_pass.cc            |                                                   |        |      |
+| layernorm_shift_partition                             | TRT        | layernorm_shift_partition_fuse_pass.cc   |                                                   |        |      |
+| fused_adam                                            | gpu        | fuse_adamw_op_pass.cc                    |                                                   |        |      |
+| fused_attention                                       | gpu        | fused_attention_pass.cc                  |                                                   |        |      |
+| fused_bias_dropout_residual_layer_norm                | gpu        | preln_residual_bias_fuse_pass.cc         |                                                   |        |      |
+| fused_batch_norm_act                                  | gpu        | fuse_bn_act_pass.cc                      |                                                   |        |      |
+| fused_bn_add_activation                               | gpu        | fuse_bn_add_act_pass.cc                  |                                                   |        |      |
+| fused_elemwise_activation                             | both       |                                          |                                                   |        |      |
+| fused_embedding_fc_lstm                               | cpu        | embedding_fc_lstm_fuse_pass.cc           |                                                   |        |      |
+| fused_embedding_seq_pool                              | cpu        |                                          |                                                   |        |      |
+| fused_fc_elementwise_layernorm                        | gpu        | fc_elementwise_layernorm_fuse_pass.cc    |                                                   |        |      |
+| fused_feedforward                                     | gpu        | fused_feedforward_pass.cc                |                                                   |        |      |
+| fused_gate_attention                                  | gpu        |                                          |                                                   |        |      |
+| fused_gemm_epilogue                                   | gpu        | fuse_gemm_epilogue_pass.cc               |                                                   |        |      |
+| fused_multi_transformer_int8                          | gpu        | fuse_multi_transformer_layer_pass.cc     |                                                   |        |      |
+| fused_seqpool_cvm                                     | both       |                                          |                                                   |        |      |
+| conv2d_inception_fusion                               | gpu        |                                          |                                                   |        |      |
+| fusion_group                                          | gpu        | fusion_group_pass.cc                     |                                                   |        |      |
+| fusion_gru                                            | cpu,MKLDNN | fc_gru_fuse_pass.cc                      |                                                   |        |      |
+| fusion_lstm                                           | cpu,MKLDNN | fc_lstm_fuse_pass.cc                     |                                                   |        |      |
+| fusion_repeated_fc_relu                               | cpu        | repeated_fc_relu_fuse_pass.cc            |                                                   |        |      |
+| fusion_seqconv_eltadd_relu                            | cpu        | seqconv_eltadd_relu_fuse_pass.cc         |                                                   |        |      |
+| fusion_seqexpand_concat_fc                            | cpu        | seq_concat_fc_fuse_pass.cc               |                                                   |        |      |
+| fusion_seqpool_concat                                 | cpu        | seqpool_concat_fuse_pass.cc              |                                                   |        |      |
+| fusion_seqpool_cvm_concat                             | cpu        | seqpool_cvm_concat_fuse_pass.cc          |                                                   |        |      |
+| fusion_squared_mat_sub                                | cpu        | squared_mat_sub_fuse_pass.cc             |                                                   |        |      |
+| fusion_transpose_flatten_concat                       | gpu        | transpose_flatten_concat_fuse_pass.cc    |                                                   |        |      |
+| resnet_unit                                           | gpu        |                                          |                                                   |        |      |
+| self_dp_attention                                     | cpu        | self_attention_fuse_pass.cc              |                                                   |        |      |
+| skip_layernorm                                        | gpu        | skip_layernorm_fuse_pass.cc              |                                                   |        |      |
+| yolo_box_head                                         | gpu        | yolo_box_fuse_pass.cc                    |                                                   |        |      |
+| yolo_box_post                                         | gpu        | yolo_box_fuse_pass.cc                    |                                                                                                  |        |      |
 
 
 #### Pass 推全
