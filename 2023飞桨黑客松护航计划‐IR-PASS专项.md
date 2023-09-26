@@ -46,7 +46,7 @@ cmake ..  -GNinja -DPY_VERSION=3.8 -DON_INFER=ON -DWITH_TESTING=ON -DWITH_INFERE
 | fused_bias_dropout_residual_layer_norm                | gpu        | preln_residual_bias_fuse_pass.cc         |                                                   |        |      |
 | fused_batch_norm_act                                  | gpu        | fuse_bn_act_pass.cc                      |                                                   |        |      |
 | fused_bn_add_activation                               | gpu        | fuse_bn_add_act_pass.cc                  |                                                   |        |      |
-| fused_elemwise_activation                             | both       |                                          |                                                   |        |      |
+| fused_elemwise_activation                             | cpu,gpu    |                                          |                                                   |        |      |
 | fused_embedding_fc_lstm                               | cpu        | embedding_fc_lstm_fuse_pass.cc           |                                                   |        |      |
 | fused_embedding_seq_pool                              | cpu        |                                          |                                                   |        |      |
 | fused_fc_elementwise_layernorm                        | gpu        | fc_elementwise_layernorm_fuse_pass.cc    |                                                   |        |      |
@@ -54,11 +54,11 @@ cmake ..  -GNinja -DPY_VERSION=3.8 -DON_INFER=ON -DWITH_TESTING=ON -DWITH_INFERE
 | fused_gate_attention                                  | gpu        |                                          |                                                   |        |      |
 | fused_gemm_epilogue                                   | gpu        | fuse_gemm_epilogue_pass.cc               |                                                   |        |      |
 | fused_multi_transformer_int8                          | gpu        | fuse_multi_transformer_layer_pass.cc     |                                                   |        |      |
-| fused_seqpool_cvm                                     | both       |                                          |                                                   |        |      |
+| fused_seqpool_cvm                                     | cpu,gpu    |                                          |                                                   |        |      |
 | conv2d_inception_fusion                               | gpu        |                                          |                                                   |        |      |
 | fusion_group                                          | gpu        | fusion_group_pass.cc                     |                                                   |        |      |
-| fusion_gru                                            | cpu,MKLDNN | fc_gru_fuse_pass.cc                      |                                                   |        |      |
-| fusion_lstm                                           | cpu,MKLDNN | fc_lstm_fuse_pass.cc                     |                                                   |        |      |
+| fusion_gru                                            | cpu        | fc_gru_fuse_pass.cc                      |                                                   |        |      |
+| fusion_lstm                                           | cpu        | fc_lstm_fuse_pass.cc                     |                                                   |        |      |
 | fusion_repeated_fc_relu                               | cpu        | repeated_fc_relu_fuse_pass.cc            |                                                   |        |      |
 | fusion_seqconv_eltadd_relu                            | cpu        | seqconv_eltadd_relu_fuse_pass.cc         |                                                   |        |      |
 | fusion_seqexpand_concat_fc                            | cpu        | seq_concat_fc_fuse_pass.cc               |                                                   |        |      |
@@ -70,7 +70,7 @@ cmake ..  -GNinja -DPY_VERSION=3.8 -DON_INFER=ON -DWITH_TESTING=ON -DWITH_INFERE
 | self_dp_attention                                     | cpu        | self_attention_fuse_pass.cc              |                                                   |        |      |
 | skip_layernorm                                        | gpu        | skip_layernorm_fuse_pass.cc              |                                                   |        |      |
 | yolo_box_head                                         | gpu        | yolo_box_fuse_pass.cc                    |                                                   |        |      |
-| yolo_box_post                                         | gpu        | yolo_box_fuse_pass.cc                    |                                                                                                  |        |      |
+| yolo_box_post                                         | gpu        | yolo_box_fuse_pass.cc                    |                                                   |        |      |
 
 
 #### Pass 推全
