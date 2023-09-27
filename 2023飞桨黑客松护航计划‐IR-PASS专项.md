@@ -53,8 +53,6 @@ cmake ..  -GNinja -DPY_VERSION=3.8 -DON_INFER=ON -DWITH_TESTING=ON -DWITH_INFERE
 19 | fusion_seqpool_concat | cpu | seqpool_concat_fuse_pass.cc |  
 20 | fusion_seqpool_cvm_concat | cpu | seqpool_cvm_concat_fuse_pass.cc
 
-  
-
 #### Pass 推全
 1. TODO
 
