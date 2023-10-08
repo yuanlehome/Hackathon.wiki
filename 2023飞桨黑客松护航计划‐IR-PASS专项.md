@@ -141,7 +141,7 @@ NewIRInterpreter 在构造函数中主要做了 BuildScope。scope 除了存储�
 * 把 scope 传入 TranslateLegacyProgramToProgram 阶段，这样可以从 scope 里拿到参数，创建 Parameter 对象，再通过 SetParameter 设置到 program 里。这样做的话，新 IR 体系下，就不需要把参数存储在 scope 里了。
 * 把 scope 传入 PassManager，让 pass 在执行时也可以拿到参数。这样做就不需要在 program 的 Parameter 里维护 data 指针了。
 
-_个人倾向于第二种解法_。从逻辑角度讲，既然我们认为 param 和 tensor 都是 variable，那么用同一种方式管理他们才是更符合直觉的。它们都用 scope 来管理就足够了，没必要在 program 里再维护一份 Parameter。
+_个人倾向于第二种解法_。从逻辑角度讲，既然我们认为 param 和 tensor 都是 variable，那么用同一种方式管理他们的数据才是更符合直觉的。都用 scope 来管理就足够了，没必要在 program 里的 Parameter 维护 data 指针。
 
 对于问题二，其实我们在进入 pass 阶段前就已经完成 PdOpLowerToKernelPass 了，op 已经和 kernel 进行了绑定。我们完全可以_直接 SelectKernel 然后 BuildPhiContext，利用 kernel 和 scope 中的 param 完成计算_，并将计算结果作为新的 param 存储在 scope 里，之后和原来一样插入 get_parameter_op 并替换子图就 OK 了。（其实这个逻辑已经有类似的实现了，即 PhiKernelAdaptor。不过 PhiKernelAdaptor 要传入 program，然后顺序执行所有算子。我们的需求是只执行一个算子，所以不用传入整个 program，传入一个 op 就行了）
 
