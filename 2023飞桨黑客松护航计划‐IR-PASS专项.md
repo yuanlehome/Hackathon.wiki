@@ -139,7 +139,7 @@ NewIRInterpreter 在构造函数中主要做了 BuildScope。scope 除了存储�
 ##### 3. 解法
 对于问题一，在 pass 阶段获取参数有两种做法：
 * 把 scope 传入 TranslateLegacyProgramToProgram 阶段，这样可以从 scope 里拿到参数，创建 Parameter 对象，再通过 SetParameter 设置到 program 里。这样做的话，新 IR 体系下，就不需要把参数存储在 scope 里了。
-* 把 scope 传入 PassManager，让 pass 在执行时也可以拿到参数。这样做就不需要在 program 里维护参数信息了。
+* 把 scope 传入 PassManager，让 pass 在执行时也可以拿到参数。这样做就不需要在 program 的 Parameter 里维护 data 指针了。
 
 _个人倾向于第二种解法_。从逻辑角度讲，既然我们认为 param 和 tensor 都是 variable，那么用同一种方式管理他们才是更符合直觉的。它们都用 scope 来管理就足够了，没必要在 program 里再维护一份 Parameter。
 
