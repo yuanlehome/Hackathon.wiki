@@ -83,9 +83,10 @@ prog.set_state_dict(state_dict_load)
 ###### 3. 执行器c++后端
 StandaloneExecutor 的构造函数依次做了几件重要的事情：
 1. TranslateLegacyProgramToProgram，旧 IR 被翻译成新 IR
-2. PdOpLowerToKernelPass，新 IR 绑定到 kernel
-3. 创建 PassManager 并执行 pass
-4. 创建 InterpreterCore，将 impl 构造为 NewIRInterpreter	**（直到这一步才用到 scope_，之前都没用到）**
+2. 常规 pass，如常量折叠、算子融合、死代码消除等
+3. PdOpLowerToKernelPass，新 IR 绑定到 kernel
+4. inplace pass
+5. 创建 InterpreterCore，将 impl 构造为 NewIRInterpreter	**（直到这一步才用到 scope_，之前都没用到）**
 
 其中真正负责执行的是 NewIRInterpreter。
 
@@ -141,9 +142,9 @@ NewIRInterpreter 在构造函数中主要做了 BuildScope。scope 除了存储�
 * 把 scope 传入 TranslateLegacyProgramToProgram 阶段，这样可以从 scope 里拿到参数，创建 Parameter 对象，再通过 SetParameter 设置到 program 里。这样做的话，新 IR 体系下，就不需要把参数存储在 scope 里了。
 * 把 scope 传入 PassManager，让 pass 在执行时也可以拿到参数。这样做就不需要在 program 的 Parameter 里维护 data 指针了。
 
-_个人倾向于第二种解法_。从逻辑角度讲，既然我们认为 param 和 tensor 都是 variable，那么用同一种方式管理他们的数据才是更符合直觉的。都用 scope 来管理就足够了，没必要在 program 里的 Parameter 维护 data 指针。
+_**个人倾向于第二种解法**_。从逻辑角度讲，既然我们认为 param 和 tensor 都是 variable，那么用同一种方式管理他们的数据才是更符合直觉的。都用 scope 来管理就足够了，没必要在 program 里的 Parameter 维护 data 指针。
 
-对于问题二，其实我们在进入 pass 阶段前就已经完成 PdOpLowerToKernelPass 了，op 已经和 kernel 进行了绑定。我们完全可以_直接 SelectKernel 然后 BuildPhiContext，利用 kernel 和 scope 中的 param 完成计算_，并将计算结果作为新的 param 存储在 scope 里，之后和原来一样插入 get_parameter_op 并替换子图就 OK 了。（其实这个逻辑已经有类似的实现了，即 PhiKernelAdaptor。不过 PhiKernelAdaptor 要传入 program，然后顺序执行所有算子。我们的需求是只执行一个算子，所以不用传入整个 program，传入一个 op 就行了）
+对于问题二，由于我们在进入常规 pass 阶段时还没有完成 PdOpLowerToKernelPass 了，所以需要先将 op 绑定到 kernel 进行了绑定，再 SelectKernel 然后 BuildPhiContext，利用 kernel 和 scope 中的 param 完成计算，并将计算结果作为新的 param 存储在 scope 里。之后和原来一样插入 get_parameter_op 并替换子图就 OK 了。（其实这个逻辑已经有类似的实现了，即 PhiKernelAdaptor。我们可以构造临时 program，然后复用 PhiKernelAdaptor 算出结果）
 
 
 #### 新IR Pass 推理单测基础设施搭建 [@Xinyu302](https://github.com/Xinyu302)
