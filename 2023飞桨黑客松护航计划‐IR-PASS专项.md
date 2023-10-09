@@ -118,10 +118,6 @@ NewIRInterpreter 在构造函数中主要做了 BuildScope。scope 除了存储�
 ##### 新IR常量折叠问题分析
 ###### 1. 新 IR 常量折叠的主要改写逻辑
 1. 根据 op 创建 temp_program
-  a. 遍历 op 的 input value，拿到 param_name，再在原 program 中 GetParameter 获得 param。
-  b. 在 temp_program 中 SetParameter 并构建 get_parameter_op
-  c. 构建 output 类型
-  d. 按照 op 构造临时 op，并添加 FetchOp
 2. PdOpLowerToKernelPass，根据 temp_program 构造 kernel_program
 3. 创建 InterpreterCore 并执行
 4. 根据 fetch_list 取出 out_tensor
