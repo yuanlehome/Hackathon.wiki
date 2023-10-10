@@ -34,14 +34,14 @@ cmake ..  -GNinja -DPY_VERSION=3.8 -DON_INFER=ON -DWITH_TESTING=ON -DWITH_INFERE
 示例 | conv2d_fusion | gpu | conv_elementwise_add_act_fuse_pass.cc |  
 1 | fused_multi_transformer | gpu | fuse_multi_transformer_layer_pass.cc |  
 2 | fused_multi_transformer_int8 | gpu | fuse_multi_transformer_layer_pass.cc |  
-3 | fused_embedding_eltwise_layernorm | gpu | embedding_eltwise_layernorm_fuse_pass.cc |  
-4 | fusion_transpose_flatten_concat | gpu | transpose_flatten_concat_fuse_pass.cc |  
+3 | fused_embedding_eltwise_layernorm | gpu | embedding_eltwise_layernorm_fuse_pass.cc | [PR#57865](https://github.com/PaddlePaddle/Paddle/pull/57865) 
+4 | fusion_transpose_flatten_concat | gpu | transpose_flatten_concat_fuse_pass.cc | [PR#57865](https://github.com/PaddlePaddle/Paddle/pull/57865) 
 5 | skip_layernorm | gpu | skip_layernorm_fuse_pass.cc |  
 6 | fusion_transpose_flatten_concat | gpu | transpose_flatten_concat_fuse_pass.cc |  
 7 | fc | cpu/gpu | fc_fuse_pass.cc |  
 8 | fused_bias_dropout_residual_layer_norm | gpu | preln_residual_bias_fuse_pass.cc |  
 9 | fused_bn_add_activation | gpu | fuse_bn_add_act_pass.cc |  
-10 | fused_fc_elementwise_layernorm | gpu | fc_elementwise_layernorm_fuse_pass.cc |  
+10 | fused_fc_elementwise_layernorm | gpu | fc_elementwise_layernorm_fuse_pass.cc | [PR#57865](https://github.com/PaddlePaddle/Paddle/pull/57865) 
 11 | fused_feedforward | gpu | fused_feedforward_pass.cc |  
 12 | fused_attention | gpu | fused_attention_pass.cc |  
 13 | self_dp_attention | cpu | self_attention_fuse_pass.cc |  
