@@ -1,4 +1,12 @@
 # 推理流程梳理
+## 0. 训练阶段参数初始化与 scope 构建
+1. paddle.nn 中的函数会将参数初始化的 op 追加到 start program 中
+2. 执行器执行 start program
+3. 在 NewIRInterpreter 阶段 build scope，把 op 用到的输入输出 var 都构造出来并放到 global scope 里
+4. NewIRInterpreter 按序执行 op kernel。之后，初始化后的参数就在 global scope 里了
+5. 执行器执行 main program，可以从 global scope 里拿到参数
+6. ...
+
 ## 1. 执行器python前端
 网络和参数都就绪之后，调用 Executor 的 run() 方法执行，这里以新执行器为例。新执行器会：
 1. 创建 StandaloneExecutor实例
@@ -39,6 +47,31 @@ NewIRInterpreter 在构造函数中主要做了 BuildScope。scope 除了存储�
 3. PreAnalysis
 4. TraceRunImpl 或 MultiThreadRunImpl，根据拓扑序和依赖关系调用 Instruction。
 5. 根据 fetch list 获取返回值。
+
+# codegen
+
+一个很自然的想法是，能不能通过 codegen 的方式为每个 op 生成 fold 方法？为此，我们梳理一下 op codegen 的大概流程
+在 gen.py 的 OpGenerator 里：
+
+1. 根据 op_yaml_files 和 op_compat_yaml_file 解析生成 op_compat_item
+2. 构造 OpInfoParser(op, op_compat_item)
+3. 根据上面解析出的结果，格式化 OP_INFO_TEMPLATE，用于生成算子的 GetOpInfo() 方法。这东西很重要。**OpInfoTuple 把所有元信息和 op 打包在一起**
+4. 根据模板生成头文件
+5. 根据模板 CC_FILE_TEMPLATE 生成源文件
+
+理论上拿到 OpInfoTuple 就可以找到 kernel 并构建 InferMetaContext 和 KernelContext 了。只要把 KernelContext 传给 kernel 就能执行了。（需要先 BuildScope，为 kernel 的 output 在 scope 里申请出空间）
+所以我们可以看出，并不需要额外的 codegen 了。想运行指定的 op，只要拿到它的 OpInfoTuple，然后传入 scope 就可以。可以提供类似如下的接口：
+```C++
+DenseTensor runSingleOp(Pperation* op, Scope* scope) {
+  1. BuildScope
+  2. 获取 OpInfoTuple
+  3. 构建 InferMetaContext
+  4. 构建 KernelContext
+  5. run infer_meta
+  6. run phi_kernel
+  7. 从 scope 里找出 result 然后返回
+}
+```
 
 # 新IR常量折叠问题分析
 ## 1. 新 IR 常量折叠的主要改写逻辑
@@ -103,3 +136,108 @@ Expr FoldConstant(const Expr& expr, const IRModule& mod) {
  return ConstantFolder(CreateInterpreter(mod, ctx, target), mod).Mutate(expr);
 }
 ```
+# OneFlow 调研
+看起来 oneflow 是通过 mlir 的 fold 的一套方法实现的常量折叠
+oneflow 主要是实现了 UnaryFold 和 BinaryFold 两种基本的折叠方式。上层 op 根据自己的参数数目直接复用 UnaryFold 和 BinaryFold，并且 op 在 fold 里硬编码自己的 kernel。
+```C++
+OpFoldResult UnaryFold(MLIRContext* ctx, ArrayRef<Attribute> operands,
+                       const std::function<MaybeTensor(const TensorPtr&)>& f) {
+  ::oneflow::LazyMode::Guard guard{false};
+  if (!operands.front()) { return {}; }  // Important!
+
+  const auto attr_dict = operands.front().cast<mlir::DictionaryAttr>();
+  auto attrs = NamedAttrList(attr_dict);
+  const auto tensor = support::DenseElementsAttrToTensor(
+      attr_dict.get("value"), attr_dict.get(OpTrait::IsOpConfCompatible<void>::getDeviceTagAttr()),
+      attr_dict.get(OpTrait::IsOpConfCompatible<void>::getDeviceNameAttr()));
+  const auto result = f(tensor).GetPtrOrThrow();
+  attrs.set("value", support::TensorToDenseElementsAttr(result, ctx));
+  attrs.set(OpTrait::IsOpConfCompatible<void>::getOpNameAttr(), GenNewVariableOpName(ctx));
+  attrs.set(OpTrait::TensorSource<void>::getDataTypeAttrName(),
+            attr_dict.get(OpTrait::TensorSource<void>::getDataTypeAttrName()));
+
+  return attrs.getDictionary(ctx);
+}
+
+OpFoldResult BinaryFold(MLIRContext* ctx, ArrayRef<Attribute> operands,
+                        const std::function<MaybeTensor(const TensorPtr&, const TensorPtr&)>& f) {
+  ::oneflow::LazyMode::Guard guard{false};
+  if (!(operands.front() && operands.back())) { return {}; }  // Important!
+  auto lhs_attr_dict = operands.front().cast<mlir::DictionaryAttr>();
+  auto rhs_attr_dict = operands.back().cast<mlir::DictionaryAttr>();
+  if (!DictionaryAttrsHaveSameDataType({lhs_attr_dict, rhs_attr_dict})) {
+    llvm::errs()
+        << "Input tensors should have same data type in binary operation of constant folding."
+        << "\n";
+    return nullptr;
+  }
+}
+
+//////////////////////////////////////////
+
+
+OpFoldResult TransposeOp::fold(FoldAdaptor adaptor) {
+  auto operands = adaptor.getOperands();
+  return UnaryFold(getContext(), operands, [this](const auto& tensor) {
+    std::vector<int32_t> perm_;
+    for (auto& x : getPerm().getValue()) { perm_.emplace_back(x.cast<IntegerAttr>().getSInt()); }
+    return functional::Transpose(tensor, perm_);
+  });
+}
+
+OpFoldResult ReshapeOp::fold(FoldAdaptor adaptor) {
+  auto operands = adaptor.getOperands();
+  return UnaryFold(getContext(), operands, [this](const auto& tensor) {
+    std::vector<int64_t> shape_vec;
+    for (auto& x : getShape().getValue()) {
+      shape_vec.emplace_back(x.cast<mlir::IntegerAttr>().getValue().getSExtValue());
+    }
+    return functional::Reshape(
+        tensor, ::oneflow::Shape(::oneflow::DimVector(shape_vec.begin(), shape_vec.end())));
+  });
+}
+
+OpFoldResult ScalarAddOp::fold(FoldAdaptor adaptor) {
+  auto operands = adaptor.getOperands();
+  return UnaryFold(getContext(), operands, [this](const auto& tensor) -> MaybeTensor {
+    if (getHasIntOperand()) { return functional::ScalarAdd(tensor, getIntOperand(), 1, false); }
+    if (getHasFloatOperand()) {
+      return functional::ScalarAdd(tensor, getFloatOperand().convertToDouble(), 1, false);
+    }
+    emitError("Scalar op must has a int operand or a float operand.");
+    return TensorPtr();
+  });
+}
+
+OpFoldResult SqrtOp::fold(FoldAdaptor adaptor) {
+  auto operands = adaptor.getOperands();
+  return UnaryFold(getContext(), operands, functional::Sqrt);
+}
+
+OpFoldResult BroadcastMulOp::fold(FoldAdaptor adaptor) {
+  auto operands = adaptor.getOperands();
+  return BinaryFold(getContext(), operands, functional::Mul);
+}
+
+OpFoldResult BroadcastDivOp::fold(FoldAdaptor adaptor) {
+  auto operands = adaptor.getOperands();
+  return BinaryFold(getContext(), operands, functional::Div);
+}
+
+OpFoldResult BroadcastSubOp::fold(FoldAdaptor adaptor) {
+  auto operands = adaptor.getOperands();
+  return BinaryFold(getContext(), operands, [](const auto& lhs, const auto& rhs) -> MaybeTensor {
+    return functional::Sub(lhs, rhs, /*alpha=*/1.0, false);
+  });
+}
+```
+但比较奇怪的是，只有少量几个 op 实现了 fold 方法，其它 op 难道无法折叠吗？
+
+
+进行折叠的控制逻辑还是在 mlir 里。调用链如下：
+1. mlir::applyOpPatternsAndFold
+2. MultiOpPatternRewriteDriver::simplify
+3. GreedyPatternRewriteDriver::processWorklist
+4. OperationFolder::tryToFold
+5. op 覆盖的 fold 方法
+
