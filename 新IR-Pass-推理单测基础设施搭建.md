@@ -1,5 +1,9 @@
 # 新IR Pass 推理单测基础设施搭建
 
+https://github.com/PaddlePaddle/Paddle/pull/58053
+
+https://github.com/PaddlePaddle/Paddle/pull/58252
+
 这里暂时先不进行基础设施的搭建，首先进行新ir下网络的构建以及conv2d_bn_fuse pass的测试。
 
 ## static 组网后转成pir
