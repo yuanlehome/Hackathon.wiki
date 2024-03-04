@@ -15,6 +15,12 @@ Triton：是一种新的编程语言，它提供了比 CUDA 更高的生产力�
 
 C++/OpenMP：是一种广泛采用的编写并行内核的规范。OpenMP 提供了一个工作共享的并行执行模型，并支持 CPU。C++ 也是一个有趣的目标，因为它是一种高度可移植的语言，并且能够支持导出到更多独特的边缘设备和硬件架构。
 
+**Lower Line：**
+
+1. PyTorch → TorchDynamo → TorchInductor → Triton → NVIDIA GPU
+
+2. PyTorch → TorchDynamo → TorchInductor → OpenMP → CPU
+
 **有用的功能：**
 
 TorchInductor使用了一种基于define-by-run的循环级中间表示（IR）。IR的许多部分是Python可调用对象，它们接受SymPy表达式作为输入。
